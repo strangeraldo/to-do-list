@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor de Tareas</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>📋 Gestor de Tareas</h1>
+
+    <div class="form">
+      <input type="text" id="title" placeholder="Título">
+      <input type="text" id="description" placeholder="Descripción">
+      <input type="date" id="date">
+      <div class="buttons">
+        <button class="add" onclick="addTask()">Agregar</button>
+        <button class="update" onclick="updateTask()">Actualizar</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Título</th>
+          <th>Descripción</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="task-list"></tbody>
+    </table>
+  </div>
+
+  <!-- Tu script JavaScript se mantiene igual -->
+  <script>
+    // Aquí mantén todo tu código JS sin cambios
+    // ...
+    let selectedId = null;
+
+    async function loadTasks() {
+      const res = await fetch("/tasks");
+      const tasks = await res.json();
+      const tbody = document.getElementById("task-list");
+      tbody.innerHTML = "";
+      tasks.forEach(([id, title, desc, date, completed]) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${id}</td>
+          <td>${title}</td>
+          <td>${desc}</td>
+          <td>${date}</td>
+          <td>${completed ? "✅" : "⏳"}</td>
+          <td>
+            <button class="edit" onclick="editTask(${id}, '${title}', '${desc}', '${date}')">✏️</button>
+            <button class="delete" onclick="deleteTask(${id})">🗑️</button>
+            <button class="toggle" onclick="toggleStatus(${id}, ${completed})">🔁</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    async function addTask() {
+      const data = getFormData();
+      await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      clearForm();
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/tasks/${id}`, { method: "DELETE" });
+      loadTasks();
+    }
+
+    function editTask(id, title, desc, date) {
+      selectedId = id;
+      document.getElementById("title").value = title;
+      document.getElementById("description").value = desc;
+      document.getElementById("date").value = date;
+    }
+
+    async function updateTask() {
+      if (!selectedId) return;
+      const data = getFormData();
+      await fetch(`/tasks/${selectedId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      selectedId = null;
+      clearForm();
+      loadTasks();
+    }
+
+    async function toggleStatus(id, currentStatus) {
+      await fetch(`/tasks/status/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed: currentStatus ? 0 : 1 })
+      });
+      loadTasks();
+    }
+
+    function getFormData() {
+      return {
+        title: document.getElementById("title").value,
+        description: document.getElementById("description").value,
+        date: document.getElementById("date").value
+      };
+    }
+
+    function clearForm() {
+      document.getElementById("title").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("date").value = "";
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html
